@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>Mineo Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash"><div class="cube big"><i></i><i></i><i></i></div><div class="brand">MINEO</div><div class="loadbar"><b></b></div></div>
+
+<aside>
+  <div class="logo"><div class="cube"><i></i><i></i><i></i></div><div><div class="brand">MINEO</div><small>1.8.9 PvP client</small></div></div>
+  <nav>
+    <button data-page="play" class="active"><canvas data-icon="sword"></canvas>Play</button>
+    <button data-page="accounts"><canvas data-icon="head"></canvas>Accounts</button>
+    <button data-page="install"><canvas data-icon="chest"></canvas>Installation</button>
+    <button data-page="settings"><canvas data-icon="gear"></canvas>Settings</button>
+    <button data-page="news"><canvas data-icon="book"></canvas>News</button>
+  </nav>
+  <button id="who" class="who"><canvas data-icon="head"></canvas><span></span></button>
+</aside>
+
+<main>
+  <section id="page-play" class="page active">
+    <div class="hero">
+      <canvas id="scene" width="300" height="100"></canvas>
+      <div class="hero-text"><h1>Defend the bed.</h1><p>Minecraft 1.8.9 with the Mineo PvP client</p></div>
+    </div>
+    <div class="playbar card">
+      <div><label>Version</label><select id="version"><option>1.8.9 (Forge + Mineo)</option></select></div>
+      
+      <button id="play" class="mc green huge">PLAY</button>
+    </div>
+    <h3 class="section">Choose your loadout</h3>
+    <div id="profiles" class="grid3" role="radiogroup" aria-label="Client profile"></div>
+    <div id="progress" class="card hidden"><div class="row"><span id="plabel"></span><span id="pcount"></span></div><div class="xp"><b id="pbar"></b></div></div>
+    <div class="grid3">
+      <div class="card stat blue"><label>Memory</label><strong id="s-ram"></strong></div>
+      <div class="card stat purple"><label>Quick join</label><strong id="s-server"></strong></div>
+      <div class="card stat green"><label>Status</label><strong id="s-status"></strong></div>
+    </div>
+  </section>
+
+  <section id="page-accounts" class="page">
+    <h2>Accounts</h2>
+    <p class="lead">Sign in with the Microsoft account that owns Minecraft: Java Edition.</p>
+    <div id="accounts"></div>
+    <div id="no-account" class="card empty"><canvas data-icon="head"></canvas><div><strong>No player yet</strong><p class="muted">Your sign-in happens on Microsoft's own page. Mineo never sees your password, and the saved session is encrypted on this PC.</p></div></div>
+    <button id="login" class="mc blue">Add Microsoft account</button>
+    <div id="device" class="card hidden">
+      <p>Enter this code on the Microsoft page that just opened:</p>
+      <div id="code"></div>
+      <p><a href="#" id="code-url"></a></p>
+      <button id="login-cancel" class="mc">Cancel</button>
+    </div>
+  </section>
+
+  <section id="page-install" class="page">
+    <h2>Installation</h2>
+    <div class="card">
+      <label>Game directory</label>
+      <div class="row"><input data-setting="gameDir" spellcheck="false"><button class="mc" data-call="browse-dir">Browse</button><button class="mc" data-call="open-dir">Open</button></div>
+    </div>
+    <div class="card">
+      <div class="row"><div><strong id="i-status"></strong><p class="muted">Minecraft 1.8.9, Forge, assets, Java 8 and the Mineo client. Running it again repairs damaged files.</p></div><button id="install" class="mc green">Install</button></div>
+    </div>
+    <div class="card"><label>Game log</label><pre id="log">Nothing yet. The log appears when Minecraft starts.</pre><button class="mc red hidden" id="stop" data-call="stop">Stop Minecraft</button></div>
+  </section>
+
+  <section id="page-settings" class="page">
+    <h2>Settings</h2>
+    <div class="card">
+      <label>Memory for Minecraft: <span id="ramv"></span></label>
+      <input type="range" data-setting="ramMb" min="512" step="256">
+      <p class="muted">2 GB is plenty for 1.8.9. Much more can make garbage-collection pauses longer.</p>
+    </div>
+    <div class="card">
+      <label>Java 8 executable</label>
+      <div class="row"><input data-setting="javaPath" placeholder="Automatic (recommended)" spellcheck="false"><button class="mc" data-call="browse-java">Browse</button><button class="mc" id="test-java">Test</button></div>
+    </div>
+    <div class="card grid2">
+      <div><label>Window width</label><input type="number" data-setting="width"></div>
+      <div><label>Window height</label><input type="number" data-setting="height"></div>
+      <div><label>Server to join on start</label><input data-setting="server" placeholder="mc.example.net" spellcheck="false"></div>
+      <div class="checks"><label><input type="checkbox" data-setting="fullscreen"> Fullscreen</label><label><input type="checkbox" data-setting="closeOnLaunch"> Hide launcher while playing</label><label><input type="checkbox" data-setting="reduceMotion"> Reduce animations</label></div>
+    </div>
+    <div class="card">
+      <label>Extra Java arguments</label><input data-setting="jvmArgs" spellcheck="false">
+      <label>Extra game arguments</label><input data-setting="gameArgs" spellcheck="false">
+      <label>Microsoft application (client) ID</label><input data-setting="clientId" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false">
+      <p class="muted">Needed for sign-in. See the README for how to register one.</p>
+    </div>
+  </section>
+
+  <section id="page-news" class="page">
+    <h2>News</h2>
+    <div class="card announce"><label>Mineo 1.0</label><p>Press <kbd>Right Shift</kbd> in game to open the client menu. Hold <kbd>C</kbd> to zoom.</p></div>
+    <div id="news" class="grid2"></div>
+  </section>
+</main>
+<div id="toast" role="alert"></div>
+<script src="app.js"></script>
+</body>
+</html>

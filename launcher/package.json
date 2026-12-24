@@ -1,0 +1,46 @@
+{
+  "name": "mineo-launcher",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@fontsource/jersey-15": "^5.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "description": "Mineo Launcher for Minecraft 1.8.9",
+  "author": "Mineo",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/launcher.test.js",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "dev.mineo.launcher",
+    "productName": "Mineo Launcher",
+    "files": [
+      "src/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": ".",
+        "filter": [
+          "*.jar"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
