@@ -4,6 +4,7 @@ import dev.mineo.core.TitleScreen;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenResourcePacks;
 import net.minecraft.client.gui.GuiSelectWorld;
 
 final class MainMenuScreen extends GuiScreen {
@@ -12,18 +13,19 @@ final class MainMenuScreen extends GuiScreen {
     MainMenuScreen(MineoMod mod) { this.mod = mod; }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        long time = mod.config.on("vis.menuAnim") ? System.currentTimeMillis() : 0;
-        TitleScreen.draw(mod.canvas, width, height, mouseX, mouseY, time);
+        TitleScreen.draw(mod.canvas, width, height, mouseX, mouseY, mc.getSession().getUsername(), "0".equals(mc.getSession().getToken()));
     }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int button) {
         if (button != 0) return;
         switch (TitleScreen.button(width, height, mouseX, mouseY)) {
-            case 0: mc.displayGuiScreen(new GuiSelectWorld(this)); break;
-            case 1: mc.displayGuiScreen(new GuiMultiplayer(this)); break;
-            case 2: mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)); break;
-            case 3: mc.displayGuiScreen(new MenuScreen(mod, this)); break;
-            case 4: mc.shutdown(); break;
+            case TitleScreen.SINGLE: mc.displayGuiScreen(new GuiSelectWorld(this)); break;
+            case TitleScreen.MULTI: mc.displayGuiScreen(new GuiMultiplayer(this)); break;
+            case TitleScreen.MODS: mc.displayGuiScreen(new MenuScreen(mod, this)); break;
+            case TitleScreen.QUIT: mc.shutdown(); break;
+            case TitleScreen.OPTIONS: mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)); break;
+            case TitleScreen.HUD: mc.displayGuiScreen(new EditorScreen(mod, this)); break;
+            case TitleScreen.PACKS: mc.displayGuiScreen(new GuiScreenResourcePacks(this)); break;
             default: break;
         }
     }

@@ -2,7 +2,12 @@ package dev.mineo.forge;
 
 import dev.mineo.core.Menu;
 import java.io.IOException;
+import java.lang.reflect.Method;
+import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.gui.GuiScreen;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 final class MenuScreen extends GuiScreen {
@@ -17,8 +22,28 @@ final class MenuScreen extends GuiScreen {
         this.menu = new Menu(mod.config);
     }
 
+    /** Uses the blur shader that ships with 1.8.9. Skipped silently if unavailable. */
+    @Override public void initGui() {
+        Keyboard.enableRepeatEvents(true);
+        if (!mod.config.on("vis.blur") || mc.theWorld == null || !OpenGlHelper.shadersSupported) return;
+        for (Method method : EntityRenderer.class.getDeclaredMethods()) {
+            if (!method.getName().equals("loadShader") && !method.getName().equals("func_175069_a")) continue;
+            try {
+                method.setAccessible(true);
+                method.invoke(mc.entityRenderer, new ResourceLocation("shaders/post/blur.json"));
+            } catch (ReflectiveOperationException e) {
+                System.err.println("[Mineo] Menu blur unavailable: " + e);
+            }
+        }
+    }
+
+    @Override public void onGuiClosed() {
+        Keyboard.enableRepeatEvents(false);
+        if (mc.entityRenderer.isShaderActive()) mc.entityRenderer.stopUseShader();
+    }
+
     /** Shrink the menu when the scaled screen is smaller than it. */
-    private float fit() { return Math.min(1f, Math.min(width / (Menu.W + 4f), height / (Menu.H + 4f))); }
+    private float fit() { return Math.min(width / (Menu.W + 24f), height / (Menu.H + 24f)); }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
@@ -45,11 +70,12 @@ final class MenuScreen extends GuiScreen {
     @Override public void handleMouseInput() throws IOException {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
-        if (wheel != 0) menu.scroll(wheel > 0 ? -1 : 1);
+        if (wheel != 0) menu.scroll(wheel > 0 ? -1 : 1, Math.round(Mouse.getEventX() * width / (float) mc.displayWidth / fit()));
     }
 
     @Override protected void keyTyped(char typed, int key) {
         if (key == 1 || key == mod.menuKey.getKeyCode()) mc.displayGuiScreen(parent);
+        else menu.type(typed, key);
     }
 
     @Override public boolean doesGuiPauseGame() { return false; }

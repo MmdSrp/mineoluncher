@@ -1,53 +1,59 @@
 package dev.mineo.core;
 
-/** The Mineo main menu: animated night sky, floating islands and block buttons. */
+/** The Mineo main menu over a wallpaper. */
 public final class TitleScreen {
-    public static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Options", "Mineo Settings", "Quit Game"};
+    /** Button ids returned by {@link #button}. */
+    public static final int SINGLE = 0, MULTI = 1, MODS = 2, QUIT = 3, OPTIONS = 4, HUD = 5, PACKS = 6;
 
-    private static int top(int h) { return h / 2 - 34; }
-
-    public static void draw(Canvas c, int w, int h, int mx, int my, long time) {
-        int[] sky = {0xFF100D2A, 0xFF17134A, 0xFF231F60, 0xFF2D2F70, 0xFF2A4678, 0xFF236078, 0xFF1D6F74};
-        for (int i = 0; i < sky.length; i++) c.rect(0, h * i / sky.length, w, h / sky.length + 2, sky[i]);
-        for (int i = 0; i < 90; i++) {
-            int sx = (i * 97 + 13) % w, sy = (i * 53 + 7) % (h * 2 / 3);
-            boolean bright = (time / 500 + i) % 7 == 0;
-            c.rect(sx, sy, 1, 1, bright ? 0xFFFFFFFF : 0xFF7D82C4);
-        }
-        int bob = (int) Math.round(Math.sin(time / 900.0) * 3);
-        island(c, 6, h - 62 + bob, 10);
-        island(c, w - 110, h - 82 - bob, 13);
-        island(c, w / 2 + 92, 42 + bob, 5);
-        Theme.logo(c, w / 2 - 14, top(h) - 70 - 4, 14);
-        c.push(w / 2, top(h) - 36, 2.5f);
-        Theme.centered(c, "MINEO", 0, 0, Theme.TEXT);
-        c.pop();
-        Theme.centered(c, "1.8.9 PvP client", w / 2, top(h) - 12, 0xFFB9B4F0);
-        for (int i = 0; i < BUTTONS.length; i++) {
-            int by = top(h) + i * 23;
-            boolean hover = button(w, h, mx, my) == i;
-            Theme.block(c, w / 2 - 90, by, 180, 20, hover ? 0xFF3C8C3F : i == 3 ? 0xFF5B3A94 : 0xFF555C70);
-            Theme.centered(c, BUTTONS[i], w / 2, by + 6, 0xFFFFFFFF);
-        }
+    private static int[][] layout(int w, int h) {
+        int top = h / 2 - 22;
+        return new int[][] {
+            {w / 2 - 85, top, 170, 22}, {w / 2 - 85, top + 27, 170, 22},
+            {w / 2 - 85, top + 54, 92, 22}, {w / 2 + 12, top + 54, 73, 22},
+            {10, 10, 22, 22}, {36, 10, 22, 22}, {62, 10, 22, 22},
+        };
     }
 
-    private static void island(Canvas c, int x, int y, int blocks) {
-        for (int row = 0; row < 4; row++) {
-            for (int i = row; i < blocks - row; i++) {
-                int bx = x + i * 8, by = y + row * 8;
-                c.rect(bx, by, 8, 8, row < 2 ? 0xFF7A5232 : 0xFF666C7A);
-                c.rect(bx + (i * 3 + row) % 6, by + (i * 5 + row * 3) % 6, 2, 2, row < 2 ? 0xFF966A42 : 0xFF80879A);
-                c.rect(bx, by + 7, 8, 1, 0x40000000);
-                if (row == 0) c.rect(bx, by, 8, 3, 0xFF57B84C);
-            }
+    public static void draw(Canvas c, int w, int h, int mx, int my, String player, boolean offline) {
+        // Cover the screen with the 16:9 wallpaper, cropping instead of stretching.
+        int iw = 1280, ih = 720;
+        int cw = Math.min(iw, ih * w / h), ch = Math.min(ih, iw * h / w);
+        c.image("title", (iw - cw) / 2, (ih - ch) / 2, cw, ch, 0, 0, w, h, 0xFFFFFFFF);
+        c.rect(0, 0, w, h, 0x800B0716);
+        int hover = button(w, h, mx, my);
+        int[][] b = layout(w, h);
+        int top = h / 2 - 22;
+        Ui.logo(c, w / 2 - 19, top - 68, 38);
+        Ui.center(c, "MINEO CLIENT", w / 2, top - 24, 14, Ui.TEXT, true);
+        String[] labels = {"Singleplayer", "Multiplayer", "Mineo Mods", "Quit"};
+        for (int i = 0; i < 4; i++) {
+            int fill = hover == i ? 0xE08B5CF6 : i == MODS ? 0xC0183D33 : 0xB4140F1E;
+            Ui.round(c, b[i][0] - 1, b[i][1] - 1, b[i][2] + 2, b[i][3] + 2, 12, 0x28FFFFFF);
+            Ui.round(c, b[i][0], b[i][1], b[i][2], b[i][3], 11, fill);
+            Ui.center(c, labels[i], b[i][0] + b[i][2] / 2, b[i][1] + 6, 8, 0xFFFFFFFF, false);
         }
+        String[] icons = {"gear", "sliders", "image"};
+        for (int i = 4; i < 7; i++) {
+            Ui.round(c, b[i][0], b[i][1], 22, 22, 7, hover == i ? 0xE08B5CF6 : 0xB4140F1E);
+            Ui.icon(c, icons[i - 4], b[i][0] + 5, b[i][1] + 5, 12, 0xFFFFFFFF);
+        }
+        int chip = Math.max(Ui.width(player, 8, true), 50) + 44;
+        Ui.round(c, w - chip - 10, 10, chip, 26, 9, 0xB4140F1E);
+        Ui.round(c, w - chip - 6, 14, 18, 18, 6, Ui.ACCENT);
+        Ui.center(c, player.isEmpty() ? "?" : player.substring(0, 1).toUpperCase(java.util.Locale.ROOT), w - chip + 3, 17, 9, 0xFFFFFFFF, true);
+        Ui.text(c, player, w - chip + 18, 13, 8, Ui.TEXT, true);
+        Ui.circle(c, w - chip + 18, 27, 4, offline ? Ui.SWATCHES[5] : Ui.GREEN);
+        Ui.text(c, offline ? "Offline" : "Microsoft", w - chip + 25, 24, 6, Ui.MUTED);
+        Ui.text(c, "Mineo Client 1.2", 10, h - 14, 7, Ui.TEXT);
+        String legal = "Not affiliated with Mojang Studios";
+        Ui.text(c, legal, w - 10 - Ui.width(legal, 6, false), h - 13, 6, Ui.MUTED);
     }
 
-    /** Index of the button under the mouse, or -1. */
+    /** Id of the button under the mouse, or -1. */
     public static int button(int w, int h, int mx, int my) {
-        for (int i = 0; i < BUTTONS.length; i++) {
-            int by = top(h) + i * 23;
-            if (mx >= w / 2 - 90 && mx < w / 2 + 90 && my >= by && my < by + 20) return i;
+        int[][] b = layout(w, h);
+        for (int i = 0; i < b.length; i++) {
+            if (mx >= b[i][0] && mx < b[i][0] + b[i][2] && my >= b[i][1] && my < b[i][1] + b[i][3]) return i;
         }
         return -1;
     }

@@ -28,14 +28,22 @@ function mavenPath(name) {
 
 const libKey = (name) => { const p = name.split(':'); return `${p[0]}:${p[1]}:${p[3] || ''}`; };
 
+/** Written after a complete install, so the launcher knows the game is ready. */
+const marker = (gameDir) => path.join(gameDir, 'cache', 'installed.json');
+
 async function installForge(dirs, ep, onProgress) {
   const installer = path.join(dirs.cache, `forge-${FORGE_VERSION}-installer.jar`);
   const url = `${ep.forgeMaven}net/minecraftforge/forge/${FORGE_VERSION}/forge-${FORGE_VERSION}-installer.jar`;
-  const shaRes = await fetch(url + '.sha1').catch(() => null);
-  if (!shaRes || !shaRes.ok) throw new Error('Could not get the Forge checksum from ' + new URL(url).host);
-  const sha1 = (await shaRes.text()).trim();
+  let sha1;
+  if (fs.existsSync(installer + '.sha1')) sha1 = fs.readFileSync(installer + '.sha1', 'utf8'); // lets repeat launches work offline
+  else {
+    const shaRes = await fetch(url + '.sha1').catch(() => null);
+    if (!shaRes || !shaRes.ok) throw new Error('Could not get the Forge checksum from ' + new URL(url).host);
+    sha1 = (await shaRes.text()).trim();
+  }
   onProgress({ label: 'Downloading Forge', done: 0, total: 1 });
   await download({ url, dest: installer, sha1 });
+  fs.writeFileSync(installer + '.sha1', sha1);
   const zip = readZip(fs.readFileSync(installer));
   if (!zip.has('install_profile.json')) throw new Error('Forge installer has no install_profile.json');
   const profile = JSON.parse(zip.get('install_profile.json')().toString());
@@ -60,9 +68,8 @@ async function install({ gameDir, endpoints: ep, clientJar, platform = process.p
     mods: path.join(gameDir, 'mods', MC_VERSION),
   };
   for (const d of Object.values(dirs)) fs.mkdirSync(d, { recursive: true });
-  if (!clientJar || !fs.existsSync(clientJar)) {
-    throw new Error('The Mineo client jar is not bundled with this build. Build it first (see README, "Build the client").');
-  }
+  // Without the client jar the game still installs and runs as plain Forge 1.8.9.
+  const hasClient = !!clientJar && fs.existsSync(clientJar);
 
   onProgress({ label: 'Reading version data', done: 0, total: 1 });
   const cached = path.join(dirs.cache, `${MC_VERSION}.json`);
@@ -118,8 +125,9 @@ async function install({ gameDir, endpoints: ep, clientJar, platform = process.p
     const dest = safeJoin(dirs.libraries, rel);
     const key = libKey(lib.name);
     forgeLibs.set(key, dest);
-    const base = lib.url ? ep.forgeMaven : ep.libraries;
-    if (!(libs.get(key) === dest)) forgeTasks.push({ url: base + rel, dest });
+    // Mirrors, most likely first. Every one of them is an official repository.
+    const bases = lib.url ? [ep.forgeMaven, ep.libraries, ep.central] : [ep.libraries, ep.central, ep.forgeMaven];
+    if (!(libs.get(key) === dest)) forgeTasks.push({ urls: bases.filter(Boolean).map((b) => b + rel), sha1: lib.checksums, dest });
   }
   if (!forgeLibs.has(libKey(forge.forgeName))) forgeLibs.set(libKey(forge.forgeName), forge.forgeJar);
   await downloadAll(forgeTasks, 'Downloading Forge libraries', onProgress);
@@ -141,11 +149,13 @@ async function install({ gameDir, endpoints: ep, clientJar, platform = process.p
       try { fs.writeFileSync(dest, read()); } catch (e) { if (!fs.existsSync(dest)) throw e; }
     }
   }
-  fs.copyFileSync(clientJar, path.join(dirs.mods, CLIENT_JAR));
+  if (hasClient) fs.copyFileSync(clientJar, path.join(dirs.mods, CLIENT_JAR));
+  fs.writeFileSync(marker(gameDir), JSON.stringify({ forge: FORGE_VERSION }));
   onProgress({ label: 'Ready', done: 1, total: 1 });
 
   const merged = new Map([...libs, ...forgeLibs]); // Forge's versions win
   return {
+    client: fs.existsSync(path.join(dirs.mods, CLIENT_JAR)),
     dirs,
     classpath: [...merged.values(), clientPath],
     mainClass: forge.info.mainClass,
@@ -156,4 +166,4 @@ async function install({ gameDir, endpoints: ep, clientJar, platform = process.p
   };
 }
 
-module.exports = { install, allowed, mavenPath, MC_VERSION, FORGE_VERSION, CLIENT_JAR };
+module.exports = { install, marker, allowed, mavenPath, MC_VERSION, FORGE_VERSION, CLIENT_JAR };

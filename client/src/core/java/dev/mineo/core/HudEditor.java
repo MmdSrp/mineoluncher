@@ -13,20 +13,23 @@ public final class HudEditor {
         hud.draw(c, d, w, h);
         for (String[] e : Config.HUD) {
             if (!config.on("hud." + e[0])) continue;
-            int[] b = hud.bounds(c, e[0], d, w, h);
-            int color = e[0].equals(held) ? Theme.GREEN : 0x80FFFFFF;
+            int[] b = hud.bounds(e[0], d, w, h);
+            int color = e[0].equals(held) ? Ui.ACCENT2 : 0x70FFFFFF;
             c.rect(b[0], b[1], b[2], 1, color);
             c.rect(b[0], b[1] + b[3] - 1, b[2], 1, color);
             c.rect(b[0], b[1], 1, b[3], color);
             c.rect(b[0] + b[2] - 1, b[1], 1, b[3], color);
         }
-        Theme.centered(c, "Drag to move. Esc to go back.", w / 2, h / 2 + 24, Theme.TEXT);
+        String hint = "Drag to move  \u00b7  Esc to go back";
+        int tw = Ui.width(hint, 8, false) + 20;
+        Ui.round(c, (w - tw) / 2, h / 2 + 24, tw, 18, 9, Ui.PANEL);
+        Ui.center(c, hint, w / 2, h / 2 + 28, 8, Ui.TEXT, false);
     }
 
-    public void click(Canvas c, GameData d, int w, int h, int mx, int my) {
+    public void click(GameData d, int w, int h, int mx, int my) {
         for (String[] e : Config.HUD) {
             if (!config.on("hud." + e[0])) continue;
-            int[] b = hud.bounds(c, e[0], d, w, h);
+            int[] b = hud.bounds(e[0], d, w, h);
             if (mx >= b[0] && my >= b[1] && mx < b[0] + b[2] && my < b[1] + b[3]) {
                 held = e[0];
                 grabX = mx - b[0];
@@ -35,9 +38,9 @@ public final class HudEditor {
         }
     }
 
-    public void drag(Canvas c, GameData d, int w, int h, int mx, int my) {
+    public void drag(GameData d, int w, int h, int mx, int my) {
         if (held == null) return;
-        int[] b = hud.bounds(c, held, d, w, h);
+        int[] b = hud.bounds(held, d, w, h);
         config.set("hud." + held + ".x", Math.round((mx - grabX) * 1000f / Math.max(1, w - b[2])));
         config.set("hud." + held + ".y", Math.round((my - grabY) * 1000f / Math.max(1, h - b[3])));
     }

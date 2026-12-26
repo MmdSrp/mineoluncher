@@ -26,7 +26,7 @@ public final class Option {
     }
 
     static Option color(String cat, String key, String label, int def) {
-        return new Option(cat, key, label, Type.COLOR, 0, Theme.SWATCHES.length - 1, def, null);
+        return new Option(cat, key, label, Type.COLOR, 0, Ui.SWATCHES.length - 1, def, null);
     }
 
     int clamp(int v) { return Math.max(min, Math.min(max, v)); }

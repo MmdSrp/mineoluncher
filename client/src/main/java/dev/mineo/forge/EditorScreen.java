@@ -22,11 +22,11 @@ final class EditorScreen extends GuiScreen {
     }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int button) {
-        editor.click(mod.canvas, sample, width, height, mouseX, mouseY);
+        editor.click(sample, width, height, mouseX, mouseY);
     }
 
     @Override protected void mouseClickMove(int mouseX, int mouseY, int button, long time) {
-        editor.drag(mod.canvas, sample, width, height, mouseX, mouseY);
+        editor.drag(sample, width, height, mouseX, mouseY);
     }
 
     @Override protected void mouseReleased(int mouseX, int mouseY, int state) { editor.release(); }

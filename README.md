@@ -5,19 +5,24 @@ A Windows launcher and a Forge 1.8.9 client mod for BedWars and PvP. Client-side
 ## Status (read this first)
 | Part | State |
 |---|---|
-| Launcher UI, settings, account storage | Run and screenshotted on Linux under Electron |
-| Download, verify, repair, launch logic | Automated tests against a local stand-in server that starts a real Java process |
-| Microsoft sign-in chain | Automated tests against a stand-in server. Not tried against Microsoft |
+| Launcher: setup wizard, Install, Launch, Persian/English, window buttons | Driven in the real Electron window on Linux (`npm run test:window`), with a local stand-in for Mojang/Forge and a tiny Java program as the game |
+| Download, verify, repair, mirrors, launch logic | Automated tests (`npm test`) |
+| Store: website, purchase, launcher page | Tested with real PHP and a **fake** bank (`node website/test/run.js`, `npm run test:window`). Real Zarinpal is **not tested** |
+| Capes in game | Loader tested; the Forge drawing code is **not compiled or tested** |
+| Setup.exe (install / update / repair / uninstall) | Builds; **not run on Windows** |
+| Microsoft sign-in chain | Tested against a stand-in server only |
 | Client menu, HUD, profiles, title screen (`client/src/core`) | Automated tests and Java2D previews |
-| Forge layer (`client/src/main`) and Gradle build | **Never compiled or run.** Expect to fix some errors on the first build |
-| Windows installer, real Minecraft launch, in-game behaviour | **Not tested** |
+| Forge layer (`client/src/main`) and Gradle build | **Not yet compiled successfully** |
+| Real Minecraft launch, in-game behaviour, Windows run | **Not tested** |
+
+If the client jar is not bundled, the launcher installs and starts plain Forge 1.8.9 and says so.
 
 ## 1. Build everything on GitHub (easiest)
 1. Create a GitHub repository and push this folder to it.
 2. Open **Actions**, then **Build Mineo** (it also runs on each push).
 3. Download the `MineoLauncher-Setup` artifact and run the installer. It already contains the client jar.
 
-If the `client` job fails, the log names the file and line. That is the first place to expect problems.
+If the `client` job fails, the run page shows the error under **Annotations** and the full log is in the `gradle-log` artifact. The installer is still built, named `...WITHOUT-client`; you can point it at a jar under Game > Client mod jar.
 
 ## 2. Build on your own PC
 Needs Node 22, JDK 8 and JDK 17, and Gradle 7.6.
@@ -44,6 +49,9 @@ Microsoft only lets registered apps sign in to Minecraft.
 
 Refresh tokens are encrypted with Electron `safeStorage` (Windows DPAPI). Passwords never reach the launcher.
 
+### Offline profiles
+After one Microsoft sign-in with an account that owns Minecraft, you can add offline profiles for singleplayer, LAN and offline-mode servers. Without that sign-in they stay locked.
+
 ## 4. In game
 | Key | Action |
 |---|---|
@@ -52,6 +60,17 @@ Refresh tokens are encrypted with Electron `safeStorage` (Windows DPAPI). Passwo
 | Sprint / Sneak key | Toggles, when enabled under Movement |
 
 Profiles (BedWars, PvP, Performance) are saved in `config/mineo/` inside the game folder. The Performance tab overrides Minecraft's video options each time the game starts. Check each server's mod rules before playing.
+
+## Cosmetics store (`website/`)
+1. Upload `website/` to a PHP 8 host with HTTPS (needs `pdo_sqlite` and `curl`). Point the domain at `website/public`.
+2. Copy `config.sample.php` to `config.php`; set `base_url` and your Zarinpal `merchant_id`. Keep `sandbox => true` until a test purchase works, then set it to `false`.
+3. Make `data/` writable and check that `https://yoursite/../data/` is not reachable from the web.
+4. Put the address in `launcher/src/core/site.js` before building (or players type it on the Store page).
+
+A website account is only for cosmetics; it does not replace a Minecraft account.
+
+**Before you charge money:** Mojang's Usage Guidelines do not allow selling capes or paid in-game unlocks in mods
+(https://www.minecraft.net/en-us/usage-guidelines). Setting every `price` to 0 keeps the store free.
 
 ## Not included
 - 1.7-style block-hit and swing animations, and hurt-camera changes (these need mixins)
@@ -69,4 +88,4 @@ client/src/core       menu, HUD, profiles, title screen (no Minecraft imports)
 client/src/main       Forge adapter
 ```
 
-Minecraft is a trademark of Mojang. This project is not affiliated with Mojang or Microsoft, ships no game files, and needs an account that owns the game. Fonts: Jersey 15 (SIL OFL).
+Minecraft is a trademark of Mojang. This project is not affiliated with Mojang or Microsoft, ships no game files, and needs an account that owns the game. Fonts: Inter and Vazirmatn (SIL OFL). The bundled wallpapers are shader screenshots supplied by the project owner; confirm you may redistribute them before publishing.

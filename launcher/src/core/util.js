@@ -30,25 +30,33 @@ async function getJson(url, options) {
   return res.json();
 }
 
-/** Download to a temp file, verify SHA-1, then rename. Existing valid files are skipped. */
-async function download({ url, dest, sha1 }, attempts = 3) {
-  if (fs.existsSync(dest) && (!sha1 || sha1File(dest) === sha1)) return false;
+/**
+ * Download to a temp file, verify SHA-1, then rename. Existing valid files are skipped.
+ * `urls` lists mirrors to try in order; `sha1` may be one hash or several accepted ones.
+ */
+async function download({ url, urls, dest, sha1 }, attempts = 3) {
+  const hashes = [].concat(sha1 || []);
+  const good = (data) => !hashes.length || hashes.includes(crypto.createHash('sha1').update(data).digest('hex'));
+  if (fs.existsSync(dest) && (!hashes.length || hashes.includes(sha1File(dest)))) return false;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  const sources = urls || [url];
   for (let i = 1; ; i++) {
-    try {
-      const res = await request(url, { timeout: 300000 });
-      if (!res.ok) throw new Error(`Download failed (${res.status}): ${url}`);
-      const data = Buffer.from(await res.arrayBuffer());
-      if (sha1 && crypto.createHash('sha1').update(data).digest('hex') !== sha1) {
-        throw new Error('Checksum mismatch: ' + url);
+    let error;
+    for (const source of sources) {
+      try {
+        const res = await request(source, { timeout: 300000 });
+        if (!res.ok) throw new Error(`Download failed (${res.status}): ${source}`);
+        const data = Buffer.from(await res.arrayBuffer());
+        if (!good(data)) throw new Error('Checksum mismatch: ' + source);
+        fs.writeFileSync(dest + '.part', data);
+        fs.renameSync(dest + '.part', dest);
+        return true;
+      } catch (e) {
+        error = e;
       }
-      fs.writeFileSync(dest + '.part', data);
-      fs.renameSync(dest + '.part', dest);
-      return true;
-    } catch (e) {
-      if (i >= attempts) throw e;
-      await new Promise((r) => setTimeout(r, 400 * i));
     }
+    if (i >= attempts) throw error;
+    await new Promise((r) => setTimeout(r, 400 * i));
   }
 }
 

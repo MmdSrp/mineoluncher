@@ -3,6 +3,8 @@ module.exports = {
   manifest: 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json',
   resources: 'https://resources.download.minecraft.net/',
   libraries: 'https://libraries.minecraft.net/',
+  session: 'https://sessionserver.mojang.com',
+  central: 'https://repo1.maven.org/maven2/',
   forgeMaven: 'https://maven.minecraftforge.net/',
   javaRuntimes: 'https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json',
   news: 'https://launchercontent.mojang.com/news.json',

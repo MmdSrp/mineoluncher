@@ -18,7 +18,7 @@ function buildArgs({ installed, account, settings }) {
     auth_uuid: account.uuid,
     auth_access_token: account.accessToken,
     user_properties: '{}',
-    user_type: 'msa',
+    user_type: account.offline ? 'legacy' : 'msa',
   };
   const game = installed.argumentTemplate.split(' ').map((a) => a.replace(/\$\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m)));
   const ram = Math.round(settings.ramMb);

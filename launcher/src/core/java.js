@@ -5,6 +5,8 @@ const { execFile } = require('child_process');
 const { safeJoin, getJson, downloadAll } = require('./util');
 
 function javaVersion(exe) {
+  const console = exe.replace(/javaw\.exe$/i, 'java.exe');
+  if (console !== exe && fs.existsSync(console)) exe = console;
   return new Promise((resolve) => {
     execFile(exe, ['-version'], { timeout: 15000 }, (err, stdout, stderr) => {
       const m = /version "([^"]+)"/.exec(String(stderr) + String(stdout));

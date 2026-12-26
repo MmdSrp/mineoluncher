@@ -1,12 +1,24 @@
 package dev.mineo.forge;
 
 import dev.mineo.core.ClickCounter;
+import dev.mineo.core.Combo;
+import dev.mineo.core.Cosmetics;
+import dev.mineo.core.GameData;
 import dev.mineo.core.Config;
 import dev.mineo.core.Hud;
 import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -21,7 +33,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 
-@Mod(modid = "mineo", name = "Mineo Client", version = "1.0.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
+@Mod(modid = "mineo", name = "Mineo Client", version = "1.4.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public final class MineoMod {
     Config config;
     Hud hud;
@@ -31,6 +43,7 @@ public final class MineoMod {
     private final ClickCounter leftClicks = new ClickCounter(), rightClicks = new ClickCounter();
     private final GameReader reader = new GameReader();
     private final VideoSettings video = new VideoSettings();
+    private final Combo combo = new Combo();
     private boolean sprintOn, sneakOn;
 
     @Mod.EventHandler
@@ -41,6 +54,10 @@ public final class MineoMod {
         ClientRegistry.registerKeyBinding(zoomKey);
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new WorldEffects(config));
+        Cosmetics cosmetics = new Cosmetics(new File(Minecraft.getMinecraft().mcDataDir, "config/mineo"));
+        for (RenderPlayer renderer : Minecraft.getMinecraft().getRenderManager().getSkinMap().values()) {
+            renderer.addLayer(new CapeLayer(renderer, config, cosmetics));
+        }
         Display.setTitle("Mineo Client 1.8.9");
     }
 
@@ -54,7 +71,11 @@ public final class MineoMod {
         Minecraft mc = Minecraft.getMinecraft();
         if (event.type != RenderGameOverlayEvent.ElementType.ALL || mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
         if (mc.currentScreen instanceof EditorScreen) return;
-        hud.draw(canvas, reader.read(leftClicks, rightClicks), event.resolution.getScaledWidth(), event.resolution.getScaledHeight());
+        int w = event.resolution.getScaledWidth(), h = event.resolution.getScaledHeight();
+        if (config.on("vis.lowHealth") && !mc.thePlayer.capabilities.isCreativeMode && mc.thePlayer.getHealth() <= 6f) Hud.lowHealth(canvas, w, h);
+        GameData data = reader.read(leftClicks, rightClicks);
+        data.combo = combo.get(System.currentTimeMillis());
+        hud.draw(canvas, data, w, h);
     }
 
     @SubscribeEvent
@@ -62,8 +83,24 @@ public final class MineoMod {
         if (event.type != RenderGameOverlayEvent.ElementType.CROSSHAIRS || config.get("cross.style") == 0) return;
         event.setCanceled(true);
         if (Minecraft.getMinecraft().gameSettings.thirdPersonView == 0) {
-            Hud.crosshair(canvas, config, event.resolution.getScaledWidth() / 2, event.resolution.getScaledHeight() / 2);
+            Minecraft mc = Minecraft.getMinecraft();
+            boolean target = mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY;
+            ItemStack held = mc.thePlayer.getHeldItem();
+            int blocks = held != null && held.getItem() instanceof ItemBlock ? held.stackSize : 0;
+            Hud.crosshair(canvas, config, event.resolution.getScaledWidth() / 2, event.resolution.getScaledHeight() / 2, target, blocks);
         }
+    }
+
+    @SubscribeEvent
+    public void attack(AttackEntityEvent event) {
+        if (event.entityPlayer == Minecraft.getMinecraft().thePlayer) combo.hit(System.currentTimeMillis());
+    }
+
+    @SubscribeEvent
+    public void chat(ClientChatReceivedEvent event) {
+        if (!config.on("vis.chatTime") || event.type == 2) return;
+        String time = new SimpleDateFormat("HH:mm").format(new Date());
+        event.message = new ChatComponentText("\u00a78[" + time + "] \u00a7r").appendSibling(event.message);
     }
 
     @SubscribeEvent
@@ -87,6 +124,12 @@ public final class MineoMod {
         Minecraft mc = Minecraft.getMinecraft();
         if (event.phase != TickEvent.Phase.START) return;
         video.sync(config);
+        if (mc.theWorld != null) {
+            int time = config.get("vis.time");
+            if (time > 0) mc.theWorld.setWorldTime(time == 1 ? 6000 : time == 2 ? 12500 : 18000);
+            if (config.on("vis.clearWeather")) mc.theWorld.setRainStrength(0f);
+        }
+        if (mc.thePlayer != null && mc.thePlayer.hurtTime > 0) combo.reset();
         if (mc.thePlayer == null || mc.currentScreen != null) return;
         toggle(mc.gameSettings.keyBindSprint, config.on("move.sprint") && sprintOn);
         toggle(mc.gameSettings.keyBindSneak, config.on("move.sneak") && sneakOn);
